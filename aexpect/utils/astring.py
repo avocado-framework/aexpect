@@ -31,6 +31,9 @@ def strip_console_codes(output, custom_codes=None):
     if "\x1b" not in output:
         return output
 
+    # Remove OSC 3008 context sequences before processing other console codes.
+    output = re.sub(r"\x1b\]3008;[^\x1b\x07]*(?:\x1b\\|\x07)", "", output)
+
     old_word = ""
     return_str = ""
     index = 0
