@@ -48,6 +48,24 @@ class Astring(unittest.TestCase):
             "\x1binvalid-prefix[33;1mconsole code must fail\x1b",
         )
 
+    def test_strip_osc_3008(self):
+        strip = astring.strip_console_codes
+
+        self.assertEqual(
+            "1\r\n",
+            strip(
+                "\x1b[?2004l"
+                "\x1b]3008;start=example;type=command\x1b\\"
+                "1\r\n"
+                "\x1b]3008;end=example;exit=success\x1b\\"
+                "\x1b[?2004h"
+            ),
+        )
+
+        self.assertEqual(
+            "beforeafter",
+            strip("before\x1b]3008;start=example;type=shell\x07after"),
+        )
 
 if __name__ == "__main__":
     unittest.main()
