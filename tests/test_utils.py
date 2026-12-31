@@ -14,9 +14,46 @@
 
 # selftests pylint: disable=C0111,C0111
 
+import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
-from aexpect.utils import astring
+from aexpect.utils import astring, path
+
+
+class FindCommand(unittest.TestCase):
+
+    def test_home_directory(self):
+        """Expand the home directory before searching later PATH entries."""
+        with tempfile.TemporaryDirectory() as home:
+            local = Path(home) / ".local" / "bin"
+            local.mkdir(parents=True)
+            command = local / "example-command"
+            fallback = Path(home) / command.name
+            for executable in (command, fallback):
+                executable.touch(mode=0o755)
+            search = os.pathsep.join(["~/.local/bin", home])
+            with patch.dict(os.environ, HOME=home, PATH=search):
+                self.assertEqual(path.find_command(command.name), str(command))
+                self.assertEqual(
+                    path.find_command("~/.local/bin/example-command"),
+                    str(command),
+                )
+                self.assertEqual(os.environ["PATH"], search)
+
+    def test_missing_command(self):
+        """Preserve the supplied fallback and the original command name."""
+        missing = "~/missing-aexpect-command"
+        with tempfile.TemporaryDirectory() as home:
+            with patch.dict(os.environ, HOME=home, PATH="~/bin"):
+                self.assertEqual(
+                    path.find_command(missing, "fallback"), "fallback"
+                )
+                with self.assertRaises(path.CmdNotFoundError) as error:
+                    path.find_command(missing)
+                self.assertEqual(error.exception.cmd, missing)
 
 
 class Astring(unittest.TestCase):
