@@ -38,6 +38,8 @@ def find_command(cmd, default=None):
     """
     Try to find a command in the PATH, paranoid version.
 
+    Expand a leading tilde in both the command and PATH entries.
+
     :param cmd: Command to be found.
     :param default: Command path to use as a fallback if not found
                     in the standard directories.
@@ -61,8 +63,9 @@ def find_command(cmd, default=None):
         if common_path not in path_paths:
             path_paths.append(common_path)
 
+    expanded_cmd = os.path.expanduser(cmd)
     for dir_path in path_paths:
-        cmd_path = os.path.join(dir_path, cmd)
+        cmd_path = os.path.join(os.path.expanduser(dir_path), expanded_cmd)
         if os.path.isfile(cmd_path):
             return os.path.abspath(cmd_path)
 
